@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "files": [
+    "index.html",
+    "styles.css",
+    "suggestions.js",
+    "app.js",
+    "manifest.webmanifest"
+  ]
+}

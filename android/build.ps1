@@ -36,7 +36,7 @@ if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
 # 3. Compile Java sources
 $JavaFiles = Get-ChildItem -Path (Join-Path $Root "src"), (Join-Path $BuildDir "gen") -Recurse -Filter "*.java" | Select-Object -ExpandProperty FullName
-& "$Jdk\javac.exe" --release 11 -cp $AndroidJar -d (Join-Path $BuildDir "classes") $JavaFiles
+& "$Jdk\javac.exe" -encoding UTF-8 --release 11 -cp $AndroidJar -d (Join-Path $BuildDir "classes") $JavaFiles
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
 # 4. Dex classes with d8

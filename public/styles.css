@@ -139,13 +139,14 @@ button {
   position: relative;
   z-index: 1;
   max-width: 560px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   margin: 0 auto;
   padding:
     calc(var(--space-5) + env(safe-area-inset-top, 0px))
     var(--space-4)
-    calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + var(--space-5));
+    calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -355,10 +356,13 @@ button {
 
 .list-viewport {
   flex: 1;
-  min-height: 120px;
-  overflow: hidden;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   margin: -4px -2px 0;
-  padding: 4px 2px 24px;
+  padding: 4px 2px var(--space-5);
 }
 
 .list-viewport[hidden] {

@@ -1387,10 +1387,11 @@ function attachOverscroll(targetEl, moveEl, getScrollMetrics) {
   );
 }
 
-attachOverscroll(document.body, els.itemList, () => {
-  const doc = document.documentElement;
-  const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
-  return { scrollTop: window.scrollY || doc.scrollTop || 0, maxScroll };
+attachOverscroll(els.listViewport, els.itemList, () => {
+  const el = els.listViewport;
+  if (!el || el.hidden) return { scrollTop: 0, maxScroll: 0 };
+  const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+  return { scrollTop: el.scrollTop, maxScroll };
 });
 
 attachOverscroll(els.pickerList, els.pickerListInner, () => {

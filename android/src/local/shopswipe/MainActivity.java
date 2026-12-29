@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private static final int SEARCH_LIMIT = 8;
 
     private static final String OTA_BASE_URL = "https://raw.githubusercontent.com/Bebrazui/shop-swipe/main/public/";
-    private static final int BUNDLED_WEB_VERSION = 1;
+    private static final int BUNDLED_WEB_VERSION = 2;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService otaExecutor = Executors.newSingleThreadExecutor();

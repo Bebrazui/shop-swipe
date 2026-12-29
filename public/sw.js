@@ -1,4 +1,4 @@
-const CACHE_STATIC = "shop-swipe-static-v14";
+const CACHE_STATIC = "shop-swipe-static-v15";
 const CACHE_API = "shop-swipe-api-v2";
 const CACHE_IMG = "shop-swipe-img-v1";
 

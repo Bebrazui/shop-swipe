@@ -948,6 +948,57 @@ els.quickAdds.addEventListener("click", (e) => {
 let suggestItems = [];
 let suggestIndex = -1;
 
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  const n = a.length;
+  const m = b.length;
+  if (n === 0) return m;
+  if (m === 0) return n;
+  let prev = new Array(m + 1);
+  let curr = new Array(m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  for (let i = 1; i <= n; i++) {
+    curr[0] = i;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= m; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[m];
+}
+
+function getFuzzyScore(q, candidateKey) {
+  if (candidateKey === q) return 0;
+  if (candidateKey.startsWith(q)) return 1;
+  if (candidateKey.includes(q)) return 2;
+  if (q.length < 3) return null;
+
+  const maxDist = q.length <= 4 ? 1 : q.length <= 7 ? 2 : 3;
+  let best = Infinity;
+  const words = candidateKey.split(" ");
+  for (const w of words) {
+    if (Math.abs(w.length - q.length) > maxDist) continue;
+    const d = levenshtein(q, w);
+    if (d < best) best = d;
+    if (w.length > q.length) {
+      const dp = levenshtein(q, w.slice(0, q.length));
+      if (dp < best) best = dp;
+    }
+  }
+  if (Math.abs(candidateKey.length - q.length) <= maxDist) {
+    const df = levenshtein(q, candidateKey);
+    if (df < best) best = df;
+  }
+  if (best <= maxDist) {
+    return 10 + best;
+  }
+  return null;
+}
+
 function getSuggestions(raw) {
   const q = normalize(raw);
   if (!q) return [];
@@ -956,9 +1007,11 @@ function getSuggestions(raw) {
   const result = [];
   const push = (label, isHistory) => {
     const key = normalize(label);
-    if (!key || seen.has(key) || !key.includes(q)) return;
+    if (!key || seen.has(key)) return;
+    const score = getFuzzyScore(q, key);
+    if (score === null) return;
     seen.add(key);
-    result.push({ label, key, isHistory });
+    result.push({ label, key, isHistory, score });
   };
 
   for (const item of state.items) {
@@ -973,9 +1026,7 @@ function getSuggestions(raw) {
   }
 
   result.sort((a, b) => {
-    const aStart = a.key.startsWith(q) ? 0 : 1;
-    const bStart = b.key.startsWith(q) ? 0 : 1;
-    if (aStart !== bStart) return aStart - bStart;
+    if (a.score !== b.score) return a.score - b.score;
     if (a.isHistory !== b.isHistory) return a.isHistory ? -1 : 1;
     return a.key.length - b.key.length;
   });
@@ -1348,6 +1399,73 @@ attachOverscroll(els.pickerList, els.pickerListInner, () => {
   return { scrollTop: el.scrollTop, maxScroll };
 });
 
+function initSnow() {
+  const canvas = document.getElementById("snowCanvas");
+  if (!canvas || reduceMotion) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  const count = 44;
+  const flakes = [];
+
+  const resetFlake = (f, randomY) => {
+    f.x = Math.random() * width;
+    f.y = randomY ? Math.random() * height : -10 - Math.random() * 40;
+    f.r = 1.2 + Math.random() * 2.4;
+    f.vy = 16 + Math.random() * 26;
+    f.drift = 8 + Math.random() * 14;
+    f.phase = Math.random() * Math.PI * 2;
+    f.speed = 0.5 + Math.random() * 0.9;
+    f.alpha = 0.25 + Math.random() * 0.45;
+  };
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  resize();
+  for (let i = 0; i < count; i++) {
+    const f = {};
+    resetFlake(f, true);
+    flakes.push(f);
+  }
+  window.addEventListener("resize", resize, { passive: true });
+
+  let last = performance.now();
+  const draw = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    ctx.clearRect(0, 0, width, height);
+
+    for (const f of flakes) {
+      f.y += f.vy * dt;
+      f.phase += f.speed * dt;
+      const x = f.x + Math.sin(f.phase) * f.drift;
+      if (f.y > height + 10) {
+        resetFlake(f, false);
+      }
+      ctx.beginPath();
+      ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = isDark
+        ? `rgba(255, 255, 255, ${(f.alpha * 0.45).toFixed(3)})`
+        : `rgba(110, 110, 115, ${(f.alpha * 0.38).toFixed(3)})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+
+initSnow();
 initTheme();
 render();
 requestAnimationFrame(() => positionNavPill(true));
